@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>hush</title>
+  <link rel="stylesheet" href="../ui/base.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img src="../../icons/32.png" alt="" width="16" height="16">hush</div>
+    <label class="switch" title="Turn hush on or off">
+      <input type="checkbox" id="enabled" aria-label="hush on">
+      <span></span>
+    </label>
+  </header>
+
+  <section class="site">
+    <div class="host" id="host">—</div>
+    <div class="field">
+      <div class="field-label">
+        <span>DRM video</span>
+        <span class="source" id="modeSource"></span>
+      </div>
+      <div id="modeSlot"></div>
+      <p class="hint" id="modeHint"></p>
+    </div>
+    <div class="row">
+      <span>Block ads on this site</span>
+      <label class="switch">
+        <input type="checkbox" id="adblock" aria-label="Block ads on this site">
+        <span></span>
+      </label>
+    </div>
+    <button class="btn primary reload" id="reload" hidden>Reload page to apply</button>
+    <p class="unsupported" id="unsupported" hidden>hush doesn't run on this page.</p>
+  </section>
+
+  <section class="stats">
+    <div><b class="num" id="drmCount">0</b><span>DRM starts stopped</span></div>
+    <div><b class="num" id="adCount">0</b><span>requests blocked</span></div>
+  </section>
+
+  <section class="log">
+    <h2>Recent DRM requests</h2>
+    <ol id="log"></ol>
+    <p class="empty" id="empty">Nothing has asked for DRM video yet. When something does, it shows up here.</p>
+  </section>
+
+  <footer>
+    <button class="link" id="options" type="button">Settings</button>
+    <span class="num" id="version"></span>
+  </footer>
+
+  <script src="../shared/sites.js"></script>
+  <script src="../ui/seg.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

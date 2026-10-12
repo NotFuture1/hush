@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>hush DRM test</title>
+<h1>DRM test page</h1>
+<iframe id="ad" width="300" height="120"></iframe>
+<script src="drm-lib.js"></script>
+<script>
+  const other = new URLSearchParams(location.search).get('frame');
+  if (other) {
+    const f = document.getElementById('ad');
+    f.allow = 'encrypted-media';
+    f.src = other;
+  }
+</script>

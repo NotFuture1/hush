@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>hush settings</title>
+  <link rel="stylesheet" href="../ui/base.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <header class="head">
+      <h1><img src="../../icons/48.png" alt="" width="24" height="24">hush</h1>
+      <p>Blocks ads, and stops pages from starting hardware DRM video unless you allow it. Hardware DRM is what blinks your other monitor and pauses screen capture.</p>
+    </header>
+
+    <section>
+      <h2>Every other site</h2>
+      <p class="sub">What happens when a site that isn't listed below asks for DRM video.</p>
+      <div class="default-row" id="defaultSlot"></div>
+      <dl class="modes">
+        <dt>Block</dt><dd>The request fails. Ads that need DRM don't play.</dd>
+        <dt>Software</dt><dd>Playback is allowed, but forced off the hardware path. Some streaming sites lower the quality.</dd>
+        <dt>Allow</dt><dd>Nothing changes. Hardware DRM can blink monitors and pause capture.</dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2>Sites</h2>
+      <p class="sub">A rule here also covers that site's subdomains.</p>
+      <form class="add" id="addSite">
+        <input id="newHost" type="text" placeholder="example.com" autocomplete="off" spellcheck="false" aria-label="Site">
+        <button class="btn primary" type="submit">Add</button>
+      </form>
+      <p class="error" id="addError" hidden></p>
+      <ul class="sites" id="sites"></ul>
+    </section>
+
+    <section>
+      <h2>Ad blocking paused on</h2>
+      <p class="sub">DRM rules still apply on these sites. Only ad and tracker blocking is off.</p>
+      <ul class="paused" id="paused"></ul>
+      <p class="empty" id="pausedEmpty">No sites. Turn ad blocking off for a site from the toolbar popup.</p>
+    </section>
+
+    <section>
+      <h2>Your filters</h2>
+      <p class="sub">Adblock Plus syntax, one per line: <code>||ads.example.com^</code> blocks a domain, <code>example.com##.banner</code> hides elements.</p>
+      <textarea id="filters" rows="8" spellcheck="false" aria-label="Your filters"></textarea>
+      <div class="filters-bar">
+        <span class="status" id="filterStatus"></span>
+        <button class="btn primary" id="saveFilters" type="button">Save filters</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Filter lists</h2>
+      <table class="lists" id="lists"></table>
+      <p class="sub" id="built"></p>
+    </section>
+  </main>
+
+  <script src="../shared/sites.js"></script>
+  <script src="../shared/abp.js"></script>
+  <script src="../ui/seg.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>
