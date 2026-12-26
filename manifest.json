@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "hush",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Ad blocker that stops ads from starting hardware DRM video, the thing that blinks your monitors and kills screen capture.",
   "minimum_chrome_version": "121",
   "icons": {
@@ -25,6 +25,7 @@
     "service_worker": "src/background.js"
   },
   "permissions": [
+    "alarms",
     "declarativeNetRequest",
     "declarativeNetRequestFeedback",
     "privacy",
@@ -38,7 +39,8 @@
   "declarative_net_request": {
     "rule_resources": [
       { "id": "easylist", "enabled": true, "path": "rules/easylist.json" },
-      { "id": "easyprivacy", "enabled": true, "path": "rules/easyprivacy.json" }
+      { "id": "easyprivacy", "enabled": true, "path": "rules/easyprivacy.json" },
+      { "id": "cookies", "enabled": true, "path": "rules/cookies.json" }
     ]
   },
   "content_scripts": [

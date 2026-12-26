@@ -31,6 +31,12 @@ Two layers enforce it:
 
 **Ad blocking.** EasyList and EasyPrivacy are compiled into declarativeNetRequest rules (about 12.8k rules), plus element hiding: about 13k generic selectors and site-specific ones for about 7.7k sites. You can pause blocking per site, and add your own filters in Adblock Plus syntax (`||ads.example.com^`, `example.com##.banner`).
 
+**Extras.**
+
+- **Cookie banners** are hidden using EasyList Cookie. Nothing is accepted on your behalf. If a page won't scroll or misbehaves, turn off ad blocking for that site.
+- **Hide something** (popup footer): point at anything on a page and click. It stays hidden on that site, with an Undo, and is listed under Your filters.
+- **Clean links** removes `utm_*`, `fbclid`, `gclid` and similar tags from page addresses before they load.
+
 **Proxy.** Sends Chrome's traffic through one of your [Webshare](https://www.webshare.io) servers. In Settings, under Proxy, enter a Webshare API key (or paste a list of HTTP proxies), then switch it on in the popup.
 
 - Pick a server by country, or let **Find fastest** time up to 60 of them and choose.
@@ -51,7 +57,7 @@ If your monitor still blinks or capture still stops while the log stays empty, t
 
 ## Limitations
 
-- Filter lists are bundled at build time. Install a newer release to refresh them.
+- Filter lists update themselves once a day (Settings has a switch and an Update now button). A download that looks broken or cut short is thrown away. New generic hiding rules apply at once, but ones the list has removed linger until the next hush release.
 - Procedural cosmetic filters (`#?#`), scriptlets, `$redirect`, `$csp` and regex network filters are skipped (about 3% of EasyList).
 - A site that genuinely needs DRM but isn't in the list fails until you set it to Allow or Software in the popup.
 
@@ -59,7 +65,7 @@ If your monitor still blinks or capture still stops while the log stays empty, t
 
 ```sh
 npm install
-npm run build       # download + compile EasyList/EasyPrivacy into rules/ and cosmetic/
+npm run build       # download + compile EasyList/EasyPrivacy/Cookie into rules/ and cosmetic/
 npm test            # unit tests (converter, site resolution, cosmetics, DRM gate, proxy routing)
 npm run test:e2e    # loads the extension into Chromium; DRM header/gate, lists, cosmetics, UI, and the proxy
                     # against local stand-ins for the proxies and Webshare

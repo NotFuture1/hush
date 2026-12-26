@@ -60,6 +60,7 @@
     const usable = !!host && settings.enabled;
     seg.setAttribute('aria-disabled', String(!usable));
     $('adblock').disabled = !usable;
+    $('pick').hidden = !host || !settings.enabled || Sites.isPaused(host, settings);
     $('reload').hidden = !host || effective() === initial;
   }
 
@@ -74,6 +75,11 @@
 
   $('reload').addEventListener('click', () => {
     chrome.tabs.reload(tab.id);
+    window.close();
+  });
+
+  $('pick').addEventListener('click', async () => {
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['src/picker.js'] }).catch(() => {});
     window.close();
   });
 
@@ -179,7 +185,7 @@
     try {
       const { rulesMatchedInfo } = await chrome.declarativeNetRequest.getMatchedRules({ tabId: tab.id });
       const blocked = rulesMatchedInfo.filter(({ rule }) =>
-        rule.rulesetId === '_dynamic' ? rule.ruleId >= 1000 && rule.ruleId < ALLOW_ID_BASE : rule.ruleId < ALLOW_ID_BASE);
+        rule.rulesetId === '_dynamic' ? (rule.ruleId >= 1000 && rule.ruleId < ALLOW_ID_BASE) || (rule.ruleId >= 1000000 && rule.ruleId < 2000000) : rule.ruleId < ALLOW_ID_BASE);
       $('adCount').textContent = String(blocked.length);
     } catch (_) {
       $('adCount').textContent = '–'; // rate-limited

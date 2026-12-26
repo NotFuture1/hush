@@ -9,7 +9,7 @@ const { version } = JSON.parse(readFileSync(path.join(ROOT, 'manifest.json'), 'u
 const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 if (pkg.version !== version) throw new Error(`package.json ${pkg.version} != manifest.json ${version}`);
 
-for (const f of ['rules/easylist.json', 'rules/easyprivacy.json', 'rules/meta.json', 'cosmetic/generic.css', 'cosmetic/cosmetic.json']) {
+for (const f of ['rules/easylist.json', 'rules/easyprivacy.json', 'rules/meta.json', 'cosmetic/generic.css', 'cosmetic/cosmetic.json', 'rules/cookies.json', 'cosmetic/cookies.css', 'cosmetic/cookies.json']) {
   if (!existsSync(path.join(ROOT, f))) throw new Error(`missing ${f} — run npm run build first`);
 }
 

@@ -22,36 +22,11 @@
 
   // ---------- account (IndexedDB) ----------
 
-  let dbPromise = null;
-  function db() {
-    if (!dbPromise) {
-      dbPromise = new Promise((resolve, reject) => {
-        const req = indexedDB.open('hush', 1);
-        req.onupgradeneeded = () => req.result.createObjectStore('kv');
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      }).catch((e) => {
-        dbPromise = null;
-        throw e;
-      });
-    }
-    return dbPromise;
-  }
-
-  async function kv(mode, run) {
-    const tx = (await db()).transaction('kv', mode);
-    const req = run(tx.objectStore('kv'));
-    return new Promise((resolve, reject) => {
-      tx.oncomplete = () => resolve(req.result);
-      tx.onabort = tx.onerror = () => reject(tx.error);
-    });
-  }
-
   // { source: 'key' | 'list', key, servers, updated }
   let accountPromise = null;
   function getAccount() {
     if (!accountPromise) {
-      accountPromise = kv('readonly', (s) => s.get('account')).then((a) => a || null).catch((e) => {
+      accountPromise = self.HushStore.get('account').catch((e) => {
         accountPromise = null;
         throw e;
       });
@@ -60,7 +35,7 @@
   }
 
   async function setAccount(account) {
-    await kv('readwrite', (s) => (account ? s.put(account, 'account') : s.delete('account')));
+    await self.HushStore.set('account', account);
     accountPromise = Promise.resolve(account);
   }
 

@@ -8,15 +8,11 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const ABP = require('../src/shared/abp.js');
+const { LISTS, GROUPS, compileGroup } = require('../src/shared/lists.js');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = path.join(ROOT, '.cache');
 const offline = process.argv.includes('--offline');
-
-export const LISTS = [
-  { id: 'easylist', url: 'https://easylist.to/easylist/easylist.txt' },
-  { id: 'easyprivacy', url: 'https://easylist.to/easylist/easyprivacy.txt' },
-];
 
 async function fetchList(list) {
   const cached = path.join(CACHE, list.id + '.txt');
@@ -37,55 +33,31 @@ async function fetchList(list) {
   return readFile(cached, 'utf8');
 }
 
-function listVersion(text) {
-  return /^! Version: *(.+)$/m.exec(text)?.[1]?.trim() ?? 'unknown';
-}
-
-const cosmetic = ABP.createCosmeticBuilder();
-const meta = { built: new Date().toISOString(), lists: {} };
+const meta = { built: new Date().toISOString(), lists: {}, cosmetic: {} };
 await mkdir(path.join(ROOT, 'rules'), { recursive: true });
 await mkdir(path.join(ROOT, 'cosmetic'), { recursive: true });
 
-for (const list of LISTS) {
-  const text = await fetchList(list);
-  const network = [];
-  const skipped = {};
-  let cosmeticCount = 0;
-  for (const line of text.split(/\r?\n/)) {
-    const f = ABP.parseFilter(line);
-    if (!f) continue;
-    if (f.kind === 'skip') {
-      const r = f.reason.replace(/:.*/, '');
-      skipped[r] = (skipped[r] || 0) + 1;
-    } else if (f.kind === 'network') {
-      network.push(f);
-      if (f.cosmeticHost) cosmetic.add(f);
-    } else {
-      cosmetic.add(f);
-      cosmeticCount++;
-    }
-  }
-  const rules = ABP.toDnrRules(network);
-  await writeFile(path.join(ROOT, 'rules', list.id + '.json'), JSON.stringify(rules));
-  meta.lists[list.id] = {
-    version: listVersion(text),
-    filters: network.length,
-    rules: rules.length,
-    cosmetic: cosmeticCount,
-    skipped,
-  };
-  console.log(`${list.id} ${meta.lists[list.id].version}: ${network.length} network filters -> ${rules.length} rules, ${cosmeticCount} cosmetic`, skipped);
-}
+const texts = {};
+for (const list of LISTS) texts[list.id] = await fetchList(list);
 
-const { staticGeneric, db } = cosmetic.finish();
-await writeFile(path.join(ROOT, 'cosmetic', 'generic.css'), ABP.cssFor(staticGeneric) + '\n');
-await writeFile(path.join(ROOT, 'cosmetic', 'cosmetic.json'), JSON.stringify(db));
-meta.cosmetic = {
-  staticGeneric: staticGeneric.length,
-  conditionalGeneric: db.generic.length,
-  specificHosts: Object.keys(db.specific).length,
-  elemhide: db.elemhide.length,
-  generichide: db.generichide.length,
-};
+const FILES = { ads: ['generic.css', 'cosmetic.json'], cookies: ['cookies.css', 'cookies.json'] };
+for (const group of GROUPS) {
+  const { rules, lists, staticGeneric, db } = compileGroup(group, texts);
+  for (const [id, info] of Object.entries(lists)) {
+    await writeFile(path.join(ROOT, 'rules', id + '.json'), JSON.stringify(rules[id]));
+    meta.lists[id] = info;
+    console.log(`${id} ${info.version}: ${info.filters} network filters -> ${info.rules} rules, ${info.cosmetic} cosmetic`, info.skipped);
+  }
+  const [css, json] = FILES[group];
+  await writeFile(path.join(ROOT, 'cosmetic', css), ABP.cssFor(staticGeneric) + '\n');
+  await writeFile(path.join(ROOT, 'cosmetic', json), JSON.stringify(db));
+  meta.cosmetic[group] = {
+    staticGeneric: staticGeneric.length,
+    conditionalGeneric: db.generic.length,
+    specificHosts: Object.keys(db.specific).length,
+    elemhide: db.elemhide.length,
+    generichide: db.generichide.length,
+  };
+}
 await writeFile(path.join(ROOT, 'rules', 'meta.json'), JSON.stringify(meta, null, 2) + '\n');
 console.log('cosmetic', meta.cosmetic);

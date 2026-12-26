@@ -117,19 +117,16 @@
   });
 
   // ---- list info ----
-  async function renderLists() {
-    let meta;
-    try {
-      meta = await (await fetch(chrome.runtime.getURL('rules/meta.json'))).json();
-    } catch (_) { return; }
+  async function renderLists(action = 'get') {
+    const info = await chrome.runtime.sendMessage({ type: 'lists', action });
     const table = $('lists');
     const head = document.createElement('tr');
     head.innerHTML = '<th>List</th><th>Version</th><th class="num">Filters</th><th class="num">Rules</th>';
-    table.append(head);
-    const names = { easylist: 'EasyList', easyprivacy: 'EasyPrivacy' };
-    for (const [id, info] of Object.entries(meta.lists)) {
+    table.replaceChildren(head);
+    for (const { id, name } of HushLists.LISTS) {
+      const list = info.lists[id];
       const tr = document.createElement('tr');
-      for (const [text, cls] of [[names[id] || id], [info.version], [info.filters.toLocaleString(), 'num'], [info.rules.toLocaleString(), 'num']]) {
+      for (const [text, cls] of [[name], [list.version], [list.filters.toLocaleString(), 'num'], [list.rules.toLocaleString(), 'num']]) {
         const td = document.createElement('td');
         td.textContent = text;
         if (cls) td.className = cls;
@@ -137,7 +134,27 @@
       }
       table.append(tr);
     }
-    $('built').textContent = `Bundled ${new Date(meta.built).toLocaleDateString()}, with ${meta.cosmetic.staticGeneric.toLocaleString()} element-hiding rules for every site and more for ${meta.cosmetic.specificHosts.toLocaleString()} specific sites. Lists update when you install a newer release.`;
+    const when = new Date(info.updated).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    $('built').textContent = info.downloaded ? `Downloaded ${when}.` : `Using the lists that came with hush, from ${when}.`;
+    $('listStatus').textContent = info.error ? `Last update failed. ${info.error}.` : '';
+    $('listStatus').classList.toggle('error', !!info.error);
+  }
+
+  $('updateNow').addEventListener('click', async () => {
+    $('updateNow').disabled = true;
+    $('updateNow').textContent = 'Updating';
+    try {
+      await renderLists('update');
+    } finally {
+      $('updateNow').disabled = false;
+      $('updateNow').textContent = 'Update now';
+    }
+  });
+
+  const TOGGLES = ['cookies', 'cleanLinks', 'autoUpdate'];
+  for (const key of TOGGLES) {
+    $(key).checked = settings[key];
+    $(key).addEventListener('change', (e) => save({ [key]: e.target.checked }));
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -151,6 +168,10 @@
       else renderSites();
     }
     if (changes.paused) renderPaused();
+    if (changes.customFilters && document.activeElement !== $('filters')) {
+      $('filters').value = settings.customFilters;
+      renderFilterStatus();
+    }
   });
 
   defaultSeg.setMode(settings.defaultMode);

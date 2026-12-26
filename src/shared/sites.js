@@ -33,6 +33,9 @@
     sites: DEFAULT_SITES,
     paused: [],
     customFilters: '',
+    cookies: true,
+    cleanLinks: true,
+    autoUpdate: true,
   };
 
   function normalizeHost(host) {

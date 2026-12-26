@@ -74,7 +74,7 @@ try {
   console.log('setup');
   await check('static rulesets enabled', async () => {
     const ids = await inSw(() => chrome.declarativeNetRequest.getEnabledRulesets());
-    assert.deepEqual(ids.sort(), ['easylist', 'easyprivacy']);
+    assert.deepEqual(ids.sort(), ['cookies', 'easylist', 'easyprivacy']);
   });
   await check('DRM header rule installed with allowlist exclusions', async () => {
     const rules = await inSw(() => chrome.declarativeNetRequest.getDynamicRules());
@@ -266,7 +266,7 @@ try {
   await opts.waitForTimeout(400);
   await check('options page lists sites and filter lists', async () => {
     assert.ok((await opts.locator('#sites li').count()) >= 2);
-    assert.ok((await opts.locator('#lists tr').count()) === 3);
+    assert.ok((await opts.locator('#lists tr').count()) === 4);
     assert.match(await opts.textContent('#filterStatus'), /2 filters active · 1 not supported/);
   });
   await check('options page adds a site', async () => {

@@ -50,7 +50,7 @@ summary { cursor: pointer; font-size: 13px; font-weight: 500; }
 .setting-name { font-weight: 500; }
 .setting p { margin: 2px 0 0; text-wrap: pretty; }
 .setting p.error { color: var(--accent); }
-.actions { display: flex; gap: 8px; flex: none; }
+.actions { display: flex; align-items: center; gap: 12px; flex: none; }
 .scope { width: 220px; }
 .note { margin-top: 14px; text-wrap: pretty; }
 #proxyError { margin-top: 10px; }

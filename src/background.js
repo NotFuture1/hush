@@ -4,20 +4,21 @@
  *  - static filter rulesets, pause rules and the user's custom filters
  *  - the generic cosmetic stylesheet registration
  *  - per-frame cosmetic CSS, the DRM log and the toolbar badge
- * The proxy lives in proxy-worker.js.
+ * The proxy lives in proxy-worker.js, the filter lists in lists-worker.js.
  */
-importScripts('shared/sites.js', 'shared/abp.js', 'shared/cosmetic.js', 'shared/proxy.js', 'proxy-worker.js');
+importScripts('shared/sites.js', 'shared/abp.js', 'shared/cosmetic.js', 'shared/proxy.js',
+  'shared/lists.js', 'shared/store.js', 'lists-worker.js', 'proxy-worker.js', 'shared/clean.js');
 
 const Sites = self.HushSites;
 const ABP = self.HushABP;
 const Cos = self.HushCosmetic;
+const ListsW = self.HushListsWorker;
 
-const RULESETS = ['easylist', 'easyprivacy'];
 const RULE_ID = { headerDefault: 1, headerListed: 2, pause: 10 };
 const CUSTOM_BLOCK_ID_BASE = 1000;
 const HEADER_PRIORITY = 1000; // above every allow rule, or the header would be skipped on allowlisted pages
 const PAUSE_PRIORITY = 100;
-const GENERIC_SCRIPT_ID = 'hush-generic';
+const GENERIC_SCRIPT_ID = { ads: 'hush-generic', cookies: 'hush-cookies' };
 const LOG_LIMIT = 100;
 const BADGE_COLOR = '#c2410c';
 
@@ -32,20 +33,6 @@ let settingsCache = null;
 async function getSettings() {
   if (!settingsCache) settingsCache = Sites.withDefaults(await chrome.storage.local.get(null));
   return settingsCache;
-}
-
-let listDbPromise = null;
-function listDb() {
-  if (!listDbPromise) {
-    listDbPromise = fetch(chrome.runtime.getURL('cosmetic/cosmetic.json'))
-      .then((r) => r.json())
-      .then(Cos.loadDb)
-      .catch((e) => {
-        listDbPromise = null;
-        throw e;
-      });
-  }
-  return listDbPromise;
 }
 
 let customCache = { text: null };
@@ -85,6 +72,7 @@ function coreDynamicRules(s) {
       condition: { resourceTypes: ['main_frame'], requestDomains: block },
     });
   }
+  if (s.cleanLinks) rules.push(...self.HushClean.rules());
   const paused = s.paused.filter(Sites.isValidHost);
   if (paused.length) {
     rules.push({
@@ -97,20 +85,11 @@ function coreDynamicRules(s) {
   return rules;
 }
 
-async function applyRulesets(s) {
-  const enabled = await chrome.declarativeNetRequest.getEnabledRulesets();
-  const enableRulesetIds = s.enabled ? RULESETS.filter((id) => !enabled.includes(id)) : [];
-  const disableRulesetIds = s.enabled ? [] : enabled.filter((id) => RULESETS.includes(id));
-  if (enableRulesetIds.length || disableRulesetIds.length) {
-    await chrome.declarativeNetRequest.updateEnabledRulesets({ enableRulesetIds, disableRulesetIds });
-  }
-}
-
 async function applyDynamicRules(s) {
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
   // Core rules first, on their own, so a bad custom filter can never cost us the DRM header.
   await chrome.declarativeNetRequest.updateDynamicRules({
-    removeRuleIds: existing.map((r) => r.id),
+    removeRuleIds: existing.filter((r) => r.id < ListsW.BLOCK_ID).map((r) => r.id),
     addRules: coreDynamicRules(s),
   });
 
@@ -134,32 +113,35 @@ async function applyDynamicRules(s) {
 }
 
 async function applyGenericCosmetics(s) {
-  const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [GENERIC_SCRIPT_ID] });
-  if (!s.enabled) {
-    if (registered.length) await chrome.scripting.unregisterContentScripts({ ids: [GENERIC_SCRIPT_ID] });
-    return;
+  const dbs = s.enabled ? await ListsW.cosmeticDbs(s) : [];
+  const excludeMatches = s.enabled ? Cos.excludePatterns(Cos.genericExcludedHosts([...dbs, customFilters(s).db], s)) : [];
+  for (const [group, id] of Object.entries(GENERIC_SCRIPT_ID)) {
+    const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [id] });
+    if (!s.enabled || (group === 'cookies' && !s.cookies)) {
+      if (registered.length) await chrome.scripting.unregisterContentScripts({ ids: [id] });
+      continue;
+    }
+    const script = {
+      id,
+      css: [ListsW.GENERIC_CSS[group]],
+      matches: ['<all_urls>'],
+      excludeMatches,
+      allFrames: true,
+      matchOriginAsFallback: true,
+      runAt: 'document_start',
+      persistAcrossSessions: true,
+    };
+    if (registered.length) await chrome.scripting.updateContentScripts([script]);
+    else await chrome.scripting.registerContentScripts([script]);
   }
-  const db = await listDb();
-  const script = {
-    id: GENERIC_SCRIPT_ID,
-    css: ['cosmetic/generic.css'],
-    matches: ['<all_urls>'],
-    excludeMatches: Cos.excludePatterns(Cos.genericExcludedHosts([db, customFilters(s).db], s)),
-    allFrames: true,
-    matchOriginAsFallback: true,
-    runAt: 'document_start',
-    persistAcrossSessions: true,
-  };
-  if (registered.length) await chrome.scripting.updateContentScripts([script]);
-  else await chrome.scripting.registerContentScripts([script]);
 }
 
 async function apply() {
   settingsCache = null;
   cssCache.clear();
   const s = await getSettings();
-  await applyRulesets(s);
   await applyDynamicRules(s);
+  await ListsW.apply(s);
   await applyGenericCosmetics(s);
 }
 
@@ -184,7 +166,7 @@ const cssCache = new Map();
 async function cssForHost(host) {
   if (cssCache.has(host)) return cssCache.get(host);
   const s = await getSettings();
-  const selectors = Cos.selectorsFor(host, [await listDb(), customFilters(s).db]);
+  const selectors = Cos.selectorsFor(host, [...await ListsW.cosmeticDbs(s), customFilters(s).db]);
   const css = selectors.length ? ABP.cssFor(selectors) : '';
   if (cssCache.size > 500) cssCache.clear();
   cssCache.set(host, css);
@@ -201,6 +183,27 @@ async function onFrame(msg, sender) {
   if (!css) return;
   const target = sender.documentId ? { tabId, documentIds: [sender.documentId] } : { tabId, frameIds: [sender.frameId] };
   await chrome.scripting.insertCSS({ target, css, origin: 'USER' }).catch(() => {});
+}
+
+// ---------- click to hide ----------
+
+/** The filter line for something picked on a page. The site comes from Chrome, never the page. */
+function hideFilter(selector, sender) {
+  const host = Sites.normalizeHost(new URL(sender.url).hostname).replace(/^www\./, '');
+  const line = `${host}##${String(selector)}`;
+  const f = Sites.isValidHost(host) && !/[\r\n]/.test(line) && ABP.parseFilter(line);
+  return f && f.kind === 'cosmetic' && !f.exception ? line : null;
+}
+
+async function onHide(msg, sender) {
+  const line = sender.tab && sender.frameId === 0 ? hideFilter(msg.selector, sender) : null;
+  if (!line) return { ok: false };
+  const { customFilters: text = '' } = await chrome.storage.local.get('customFilters');
+  const lines = text.split('\n').filter((l) => l && l !== line);
+  if (msg.type === 'hide') lines.push(line);
+  await chrome.storage.local.set({ customFilters: lines.join('\n') });
+  await applyNow();
+  return { ok: true };
 }
 
 // ---------- DRM log + badge ----------
@@ -260,7 +263,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== 'object') return false;
   if (msg.type === 'frame') onFrame(msg, sender);
   else if (msg.type === 'drm') onDrm(msg, sender);
-  else if (msg.type === 'apply' && fromOwnPage(sender)) {
+  else if (msg.type === 'hide' || msg.type === 'unhide') {
+    onHide(msg, sender).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  } else if (msg.type === 'lists' && fromOwnPage(sender)) {
+    ListsW.onMessage(msg).then(sendResponse);
+    return true;
+  } else if (msg.type === 'apply' && fromOwnPage(sender)) {
     applyNow().then(() => sendResponse({ ok: true }));
     return true;
   } else if (msg.type === 'proxy' && fromOwnPage(sender)) {
@@ -271,7 +280,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || Object.keys(changes).every((k) => k === 'proxy')) return;
+  if (area !== 'local' || Object.keys(changes).every((k) => k === 'proxy' || k === 'listError')) return;
   settingsCache = null;
   scheduleApply();
 });

@@ -43,6 +43,24 @@
       <p class="empty" id="pausedEmpty">No sites. Turn ad blocking off for a site from the toolbar popup.</p>
     </section>
 
+    <section>
+      <h2>Extras</h2>
+      <div class="setting">
+        <div>
+          <div class="setting-name">Hide cookie banners</div>
+          <p class="status">Hides them without agreeing to anything. If a page won't scroll or misbehaves, turn off ad blocking for that site.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="cookies" aria-label="Hide cookie banners"><span></span></label>
+      </div>
+      <div class="setting">
+        <div>
+          <div class="setting-name">Clean tracking links</div>
+          <p class="status">Removes tags like utm_source and fbclid from page addresses before they load.</p>
+        </div>
+        <label class="switch"><input type="checkbox" id="cleanLinks" aria-label="Clean tracking links"><span></span></label>
+      </div>
+    </section>
+
     <section id="proxy">
       <h2>Proxy</h2>
       <p class="sub">Sends Chrome's traffic through one of your Webshare servers, so websites see its address instead of yours. This covers Chrome only. Games, Discord and other apps keep their normal connection.</p>
@@ -122,11 +140,22 @@
       <h2>Filter lists</h2>
       <table class="lists" id="lists"></table>
       <p class="sub" id="built"></p>
+      <div class="setting">
+        <div>
+          <div class="setting-name">Update lists daily</div>
+          <p class="status" id="listStatus" role="status"></p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="updateNow" type="button">Update now</button>
+          <label class="switch"><input type="checkbox" id="autoUpdate" aria-label="Update lists daily"><span></span></label>
+        </div>
+      </div>
     </section>
   </main>
 
   <script src="../shared/sites.js"></script>
   <script src="../shared/abp.js"></script>
+  <script src="../shared/lists.js"></script>
   <script src="../shared/proxy.js"></script>
   <script src="../ui/seg.js"></script>
   <script src="../ui/proxy-text.js"></script>
