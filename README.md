@@ -31,6 +31,18 @@ Two layers enforce it:
 
 **Ad blocking.** EasyList and EasyPrivacy are compiled into declarativeNetRequest rules (about 12.8k rules), plus element hiding: about 13k generic selectors and site-specific ones for about 7.7k sites. You can pause blocking per site, and add your own filters in Adblock Plus syntax (`||ads.example.com^`, `example.com##.banner`).
 
+**Proxy.** Sends Chrome's traffic through one of your [Webshare](https://www.webshare.io) servers. In Settings, under Proxy, enter a Webshare API key (or paste a list of HTTP proxies), then switch it on in the popup.
+
+- Pick a server by country, or let **Find fastest** time up to 60 of them and choose.
+- Use it for every site except some, or only for the sites you list. The popup has a switch for the current site. This goes by the address being loaded, so a listed site's videos or images may take the other route if they come from a different domain.
+- If the server stops answering, pages fail to load. They never fall back to your own connection.
+- WebRTC is kept from revealing your real address. This can be turned off if calls in Chrome stop working.
+- The proxy has its own switch. Turning hush off leaves it on.
+- It covers Chrome only, not games or other apps. Chrome lets extensions make a real VPN on ChromeOS only.
+- Incognito windows need **Allow in Incognito** turned on for hush in `chrome://extensions`.
+
+The key and proxy logins are kept in the extension's own storage, which websites and content scripts can't read. The key is only sent to `proxy.webshare.io`, and that one address is always reached directly so the server list loads even when a server is down.
+
 ## Checking it's working
 
 The popup lists every DRM request with the page, the frame it came from, the key system, and whether it asked for hardware. The badge counts DRM starts stopped on the current tab.
@@ -48,8 +60,9 @@ If your monitor still blinks or capture still stops while the log stays empty, t
 ```sh
 npm install
 npm run build       # download + compile EasyList/EasyPrivacy into rules/ and cosmetic/
-npm test            # unit tests (converter, site resolution, cosmetics, DRM gate)
-npm run test:e2e    # loads the extension into Chromium; DRM header/gate, lists, cosmetics, UI
+npm test            # unit tests (converter, site resolution, cosmetics, DRM gate, proxy routing)
+npm run test:e2e    # loads the extension into Chromium; DRM header/gate, lists, cosmetics, UI, and the proxy
+                    # against local stand-ins for the proxies and Webshare
 npm run package     # dist/hush-v<version>.zip
 ```
 

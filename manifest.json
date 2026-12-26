@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "hush",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Ad blocker that stops ads from starting hardware DRM video, the thing that blinks your monitors and kills screen capture.",
   "minimum_chrome_version": "121",
   "icons": {
@@ -27,8 +27,12 @@
   "permissions": [
     "declarativeNetRequest",
     "declarativeNetRequestFeedback",
+    "privacy",
+    "proxy",
     "scripting",
-    "storage"
+    "storage",
+    "webRequest",
+    "webRequestAuthProvider"
   ],
   "host_permissions": ["<all_urls>"],
   "declarative_net_request": {

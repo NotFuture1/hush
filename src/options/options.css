@@ -16,7 +16,7 @@ code { font-family: var(--mono); font-size: 12px; background: var(--surface); pa
 .modes dd { margin: 0; color: var(--muted); }
 
 .add { display: flex; gap: 8px; margin-bottom: 8px; }
-input[type="text"], textarea {
+input[type="text"], input[type="password"], textarea {
   width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius);
   padding: 7px 10px;
 }
@@ -41,6 +41,19 @@ textarea { font-family: var(--mono); font-size: 12px; resize: vertical; }
 
 .filters-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .status { color: var(--muted); font-size: 13px; }
+
+a { color: inherit; text-underline-offset: 2px; }
+summary { cursor: pointer; font-size: 13px; font-weight: 500; }
+#proxyListForm { margin-top: 10px; }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.setting:first-child { border-top: 0; padding-top: 0; }
+.setting-name { font-weight: 500; }
+.setting p { margin: 2px 0 0; text-wrap: pretty; }
+.setting p.error { color: var(--accent); }
+.actions { display: flex; gap: 8px; flex: none; }
+.scope { width: 220px; }
+.note { margin-top: 14px; text-wrap: pretty; }
+#proxyError { margin-top: 10px; }
 
 .lists { border-collapse: collapse; width: 100%; font-size: 13px; }
 .lists th, .lists td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); }

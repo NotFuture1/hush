@@ -1,4 +1,4 @@
-/* hush — segmented control used by the popup and options page. */
+/* hush — controls and input helpers used by the popup and options page. */
 (function (root) {
   'use strict';
 
@@ -53,5 +53,16 @@
     return el;
   }
 
-  root.HushUI = { createModeSeg };
+  /** What someone typed as a site -> bare host, '' if empty, null if it isn't one. */
+  function parseHost(input) {
+    let v = input.trim().toLowerCase();
+    if (!v) return '';
+    try {
+      if (/^[a-z]+:\/\//.test(v)) v = new URL(v).hostname;
+    } catch (_) { return null; }
+    v = v.replace(/\/.*$/, '').replace(/^www\./, '').replace(/\.$/, '');
+    return HushSites.isValidHost(v) ? v : null;
+  }
+
+  root.HushUI = { createModeSeg, parseHost };
 })(globalThis);

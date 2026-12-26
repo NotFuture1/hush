@@ -2,12 +2,14 @@
   'use strict';
 
   const Sites = globalThis.HushSites;
+  const PX = globalThis.HushProxy;
+  const Text = globalThis.HushProxyText;
   const ALLOW_ID_BASE = 500000;
   const $ = (id) => document.getElementById(id);
 
   const HINTS = {
     block: "Pages and ads here can't start DRM video. Your monitors and clips stay untouched.",
-    software: 'DRM video still plays, but through software decryption only: no monitor blink, capture keeps recording.',
+    software: 'DRM video plays through software only. No monitor blink, and capture keeps recording.',
     allow: 'Hardware DRM is allowed. Protected video here can blink your monitors and pause capture.',
   };
 
@@ -24,7 +26,11 @@
   } catch (_) { /* no url = page we can't touch */ }
 
   let settings = Sites.withDefaults(await chrome.storage.local.get(null));
-  const effective = () => host ? `${Sites.resolveMode(host, settings)}|${Sites.isPaused(host, settings)}` : '';
+  const callProxy = (action, extra) => chrome.runtime.sendMessage(Object.assign({ type: 'proxy', action }, extra));
+  let proxy = await callProxy('get').catch(() => null);
+  // What a reload would change about this page.
+  const route = () => !!proxy && !!proxy.account && PX.usesProxy(host, proxy.state) && proxy.state.id;
+  const effective = () => host ? `${Sites.resolveMode(host, settings)}|${Sites.isPaused(host, settings)}|${route()}` : '';
   const initial = effective();
 
   const seg = HushUI.createModeSeg((mode) => {
@@ -73,6 +79,56 @@
 
   $('options').addEventListener('click', () => chrome.runtime.openOptionsPage());
   $('version').textContent = 'v' + chrome.runtime.getManifest().version;
+
+  // ---- proxy ----
+  // Separate from hush's own switch: turning ad blocking off must not expose the real address.
+
+  function renderProxy() {
+    $('proxy').hidden = !proxy;
+    if (!proxy) return;
+    const { state, account, status, test, testing } = proxy;
+    $('proxySetup').hidden = !!account;
+    $('proxySwitch').hidden = !account;
+    $('proxyBody').hidden = !account;
+    if (!account) return;
+
+    $('proxyOn').checked = state.on;
+    Text.fillServers($('proxyServer'), account.servers, state.id, test ? test.speeds : {});
+    $('proxyServer').disabled = testing;
+    $('proxyFastest').disabled = testing;
+    $('proxyFastest').hidden = account.servers.length < 2;
+
+    const line = testing && test
+      ? { text: `Testing servers, ${test.done} of ${test.total}` }
+      : proxy.error ? { text: proxy.error, error: true } : Text.status(state, status);
+    $('proxyStatus').textContent = line.text;
+    $('proxyStatus').classList.toggle('error', !!line.error);
+
+    $('proxySiteRow').hidden = !host || !state.on;
+    $('proxySite').checked = !!host && PX.usesProxy(host, state);
+  }
+
+  async function doProxy(action, extra) {
+    proxy = await callProxy(action, extra);
+    renderProxy();
+    render();
+  }
+  const changeProxy = (patch) => {
+    proxy = Object.assign({}, proxy, { state: Object.assign({}, proxy.state, patch), error: null });
+    return doProxy('change', { patch });
+  };
+
+  $('proxySetup').addEventListener('click', () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL('src/options/options.html#proxy') });
+    window.close();
+  });
+  $('proxyOn').addEventListener('change', (e) => changeProxy({ on: e.target.checked }));
+  $('proxyServer').addEventListener('change', (e) => changeProxy({ id: e.target.value }));
+  $('proxySite').addEventListener('change', (e) => changeProxy(PX.siteToggle(host, proxy.state, e.target.checked)));
+  $('proxyFastest').addEventListener('click', () => {
+    proxy = Object.assign({}, proxy, { error: null });
+    doProxy('fastest');
+  });
 
   // ---- activity ----
 
@@ -131,10 +187,17 @@
   }
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'session') renderActivity();
+    if (area !== 'session') return;
+    if (changes.log || changes.tabs) renderActivity();
+    if (changes.proxyStatus || changes.proxyTest) callProxy('get').then((next) => {
+      proxy = Object.assign(next, { error: proxy && proxy.error });
+      renderProxy();
+      render();
+    });
   });
 
   render();
+  renderProxy();
   renderActivity();
   renderAdCount();
 })();

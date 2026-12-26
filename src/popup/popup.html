@@ -36,6 +36,31 @@
     <p class="unsupported" id="unsupported" hidden>hush doesn't run on this page.</p>
   </section>
 
+  <section class="proxy" id="proxy" hidden>
+    <div class="row">
+      <span class="proxy-title">Proxy</span>
+      <button class="link" id="proxySetup" type="button" hidden>Set up</button>
+      <label class="switch" id="proxySwitch">
+        <input type="checkbox" id="proxyOn" aria-label="Proxy">
+        <span></span>
+      </label>
+    </div>
+    <div class="proxy-body" id="proxyBody" hidden>
+      <select class="select" id="proxyServer" aria-label="Proxy server"></select>
+      <div class="proxy-line">
+        <span class="proxy-status num" id="proxyStatus" role="status"></span>
+        <button class="link" id="proxyFastest" type="button">Find fastest</button>
+      </div>
+      <div class="row" id="proxySiteRow">
+        <span>Use proxy on this site</span>
+        <label class="switch">
+          <input type="checkbox" id="proxySite" aria-label="Use proxy on this site">
+          <span></span>
+        </label>
+      </div>
+    </div>
+  </section>
+
   <section class="stats">
     <div><b class="num" id="drmCount">0</b><span>DRM starts stopped</span></div>
     <div><b class="num" id="adCount">0</b><span>requests blocked</span></div>
@@ -53,7 +78,9 @@
   </footer>
 
   <script src="../shared/sites.js"></script>
+  <script src="../shared/proxy.js"></script>
   <script src="../ui/seg.js"></script>
+  <script src="../ui/proxy-text.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,4 +1,6 @@
-body { width: 320px; }
+/* Chrome cuts popups off at 600px. The log gives up its space first. */
+body { width: 320px; max-height: 600px; display: flex; flex-direction: column; }
+body > * { flex: none; }
 
 .top {
   display: flex; align-items: center; justify-content: space-between;
@@ -18,6 +20,16 @@ body { width: 320px; }
 .reload { width: 100%; }
 .unsupported { margin: 0; color: var(--muted); }
 
+.proxy { padding: 10px 14px; display: grid; gap: 10px; border-bottom: 1px solid var(--line); }
+.proxy[hidden], .proxy-body[hidden], .proxy .switch[hidden], .proxy .row[hidden] { display: none; }
+.proxy .row { min-height: 20px; }
+.proxy-title { font-weight: 600; }
+.proxy-body { display: grid; gap: 8px; min-width: 0; }
+.proxy-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.proxy-line .link { flex: none; }
+.proxy-status { color: var(--muted); font-size: 12px; text-wrap: pretty; }
+.proxy-status.error { color: var(--accent); }
+
 .stats {
   display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line);
 }
@@ -26,9 +38,9 @@ body { width: 320px; }
 .stats b { font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
 .stats span { color: var(--muted); font-size: 11px; }
 
-.log { padding: 10px 14px 4px; }
+.log { flex: 0 1 auto; min-height: 60px; display: flex; flex-direction: column; padding: 10px 14px 4px; }
 .log h2 { margin: 0 0 6px; font-size: 11px; font-weight: 600; color: var(--muted); }
-.log ol { list-style: none; margin: 0; padding: 0; max-height: 168px; overflow-y: auto; }
+.log ol { list-style: none; margin: 0; padding: 0; max-height: 168px; min-height: 0; overflow-y: auto; }
 .log li {
   display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: baseline;
   padding: 6px 0; border-top: 1px solid var(--line);
@@ -47,5 +59,6 @@ footer {
   display: flex; justify-content: space-between; align-items: center;
   padding: 8px 14px 10px; color: var(--muted); font-size: 11px; border-top: 1px solid var(--line);
 }
+.link:disabled { color: var(--muted); cursor: default; }
 .link { border: 0; background: none; padding: 0; color: var(--text); font-weight: 500; font-size: 12px; }
 @media (hover: hover) { .link:hover { color: var(--accent); } }

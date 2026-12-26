@@ -48,19 +48,9 @@
     }
   }
 
-  function parseHost(input) {
-    let v = input.trim().toLowerCase();
-    if (!v) return '';
-    try {
-      if (/^[a-z]+:\/\//.test(v)) v = new URL(v).hostname;
-    } catch (_) { return null; }
-    v = v.replace(/\/.*$/, '').replace(/^www\./, '').replace(/\.$/, '');
-    return Sites.isValidHost(v) ? v : null;
-  }
-
   $('addSite').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const host = parseHost($('newHost').value);
+    const host = HushUI.parseHost($('newHost').value);
     $('addError').hidden = host !== null;
     if (host === null) {
       $('addError').textContent = "That doesn't look like a site name. Try something like example.com.";

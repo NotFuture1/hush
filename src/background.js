@@ -4,8 +4,9 @@
  *  - static filter rulesets, pause rules and the user's custom filters
  *  - the generic cosmetic stylesheet registration
  *  - per-frame cosmetic CSS, the DRM log and the toolbar badge
+ * The proxy lives in proxy-worker.js.
  */
-importScripts('shared/sites.js', 'shared/abp.js', 'shared/cosmetic.js');
+importScripts('shared/sites.js', 'shared/abp.js', 'shared/cosmetic.js', 'shared/proxy.js', 'proxy-worker.js');
 
 const Sites = self.HushSites;
 const ABP = self.HushABP;
@@ -252,19 +253,25 @@ function onDrm(msg, sender) {
 
 // ---------- wiring ----------
 
+// The popup or settings page, as opposed to a content script inside a website.
+const fromOwnPage = (sender) => String(sender.url || '').startsWith(chrome.runtime.getURL(''));
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || typeof msg !== 'object') return false;
   if (msg.type === 'frame') onFrame(msg, sender);
   else if (msg.type === 'drm') onDrm(msg, sender);
-  else if (msg.type === 'apply' && !sender.tab) {
+  else if (msg.type === 'apply' && fromOwnPage(sender)) {
     applyNow().then(() => sendResponse({ ok: true }));
+    return true;
+  } else if (msg.type === 'proxy' && fromOwnPage(sender)) {
+    HushProxyWorker.onMessage(msg).then(sendResponse);
     return true;
   }
   return false;
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local') return;
+  if (area !== 'local' || Object.keys(changes).every((k) => k === 'proxy')) return;
   settingsCache = null;
   scheduleApply();
 });
@@ -285,9 +292,13 @@ chrome.runtime.onInstalled.addListener(async () => {
   for (const [k, v] of Object.entries(Sites.DEFAULTS)) if (!(k in stored)) missing[k] = v;
   if (Object.keys(missing).length) await chrome.storage.local.set(missing);
   applyNow();
+  HushProxyWorker.start();
 });
 
-chrome.runtime.onStartup.addListener(() => applyNow());
+chrome.runtime.onStartup.addListener(() => {
+  applyNow();
+  HushProxyWorker.start();
+});
 
 chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
 chrome.action.setBadgeTextColor({ color: '#ffffff' });

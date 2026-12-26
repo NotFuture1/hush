@@ -43,6 +43,71 @@
       <p class="empty" id="pausedEmpty">No sites. Turn ad blocking off for a site from the toolbar popup.</p>
     </section>
 
+    <section id="proxy">
+      <h2>Proxy</h2>
+      <p class="sub">Sends Chrome's traffic through one of your Webshare servers, so websites see its address instead of yours. This covers Chrome only. Games, Discord and other apps keep their normal connection.</p>
+
+      <div id="proxySetup" hidden>
+        <form class="add" id="proxyKeyForm">
+          <input id="proxyKey" type="password" placeholder="Webshare API key" autocomplete="off" spellcheck="false" aria-label="Webshare API key">
+          <button class="btn primary" type="submit" id="proxyConnect">Connect</button>
+        </form>
+        <p class="sub">Make a key at <a href="https://dashboard.webshare.io/userapi/keys" target="_blank" rel="noreferrer">dashboard.webshare.io</a>, under API. It stays in this browser and is only sent to Webshare.</p>
+        <details>
+          <summary>Paste a proxy list instead</summary>
+          <form id="proxyListForm">
+            <textarea id="proxyList" rows="5" spellcheck="false" aria-label="Proxy list" placeholder="203.0.113.5:8080:user:password"></textarea>
+            <div class="filters-bar">
+              <span class="status">One per line. HTTP proxies only.</span>
+              <button class="btn" type="submit">Use this list</button>
+            </div>
+          </form>
+        </details>
+      </div>
+
+      <div id="proxyReady" hidden>
+        <div class="setting">
+          <div>
+            <div class="setting-name">Use the proxy</div>
+            <p class="status num" id="proxyStatus" role="status"></p>
+          </div>
+          <label class="switch"><input type="checkbox" id="proxyOn" aria-label="Use the proxy"><span></span></label>
+        </div>
+        <div class="setting">
+          <div>
+            <div class="setting-name num" id="proxyCount"></div>
+            <p class="status" id="proxyUpdated"></p>
+          </div>
+          <div class="actions">
+            <button class="btn" id="proxyRefresh" type="button">Refresh</button>
+            <button class="btn" id="proxyRemove" type="button">Remove</button>
+          </div>
+        </div>
+        <div class="setting">
+          <div>
+            <div class="setting-name">Hide my address in calls too</div>
+            <p class="status">Websites can otherwise learn your real address through WebRTC. Turn this off if voice or video calls in Chrome stop working.</p>
+          </div>
+          <label class="switch"><input type="checkbox" id="proxyWebrtc" aria-label="Hide my address in calls too"><span></span></label>
+        </div>
+        <div class="setting">
+          <label class="setting-name" for="proxyScope">Which sites use it</label>
+          <select class="select scope" id="proxyScope">
+            <option value="all">Every site, except these</option>
+            <option value="only">Only these sites</option>
+          </select>
+        </div>
+        <form class="add" id="proxyAddSite">
+          <input id="proxyHost" type="text" placeholder="example.com" autocomplete="off" spellcheck="false" aria-label="Site">
+          <button class="btn" type="submit">Add</button>
+        </form>
+        <ul class="paused" id="proxySites"></ul>
+        <p class="empty" id="proxySitesEmpty"></p>
+        <p class="empty note" id="proxyIncognito" hidden>Incognito windows can't log in to the proxy until you allow hush there: open chrome://extensions, choose Details on hush, then turn on Allow in Incognito.</p>
+      </div>
+      <p class="error" id="proxyError" role="alert" hidden></p>
+    </section>
+
     <section>
       <h2>Your filters</h2>
       <p class="sub">Adblock Plus syntax, one per line: <code>||ads.example.com^</code> blocks a domain, <code>example.com##.banner</code> hides elements.</p>
@@ -62,7 +127,10 @@
 
   <script src="../shared/sites.js"></script>
   <script src="../shared/abp.js"></script>
+  <script src="../shared/proxy.js"></script>
   <script src="../ui/seg.js"></script>
+  <script src="../ui/proxy-text.js"></script>
   <script src="options.js"></script>
+  <script src="proxy.js"></script>
 </body>
 </html>
