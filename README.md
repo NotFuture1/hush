@@ -73,3 +73,9 @@ npm run package     # dist/hush-v<version>.zip
 ```
 
 `HUSH_EXT_DIR=<unzipped release> npm run test:e2e` runs the same checks against a packaged build.
+
+## Licence and credits
+
+hush's own code is MIT (see `LICENSE`). The filter rules are built from [EasyList, EasyPrivacy and the EasyList Cookie List](https://easylist.to) by the EasyList authors, used under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The compiled rules in release zips stay under that licence.
+
+hush isn't affiliated with Webshare, Google or NVIDIA.
